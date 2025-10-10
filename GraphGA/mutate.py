@@ -134,7 +134,7 @@ def mutate(mol, mutation_rate):
 
         rxn = AllChem.ReactionFromSmarts(rxn_smarts)
 
-        new_mol_trial = rxn.RunReactants((mol,))
+        new_mol_trial = sorted(rxn.RunReactants((mol,)))
 
         new_mols = []
         for m in new_mol_trial:

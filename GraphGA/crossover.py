@@ -11,7 +11,10 @@ def cut(mol):
     if not mol.HasSubstructMatch(Chem.MolFromSmarts("[*]-;!@[*]")):
         return None
 
-    bis = random.choice(mol.GetSubstructMatches(Chem.MolFromSmarts("[*]-;!@[*]")))  # single bond not in ring
+    bis = random.choice(sorted(
+        mol.GetSubstructMatches(Chem.MolFromSmarts("[*]-;!@[*]")),
+        key=lambda t: Chem.MolToSmiles(Chem.PathToSubmol(mol, t))
+    ))  # single bond not in ring
 
     bs = [mol.GetBondBetweenAtoms(bis[0], bis[1]).GetIdx()]
 
@@ -30,7 +33,10 @@ def cut_ring(mol):
         if random.random() < 0.5:
             if not mol.HasSubstructMatch(Chem.MolFromSmarts("[R]@[R]@[R]@[R]")):
                 return None
-            bis = random.choice(mol.GetSubstructMatches(Chem.MolFromSmarts("[R]@[R]@[R]@[R]")))
+            bis = random.choice(sorted(
+                mol.GetSubstructMatches(Chem.MolFromSmarts("[R]@[R]@[R]@[R]")),     
+                key=lambda t: Chem.MolToSmiles(Chem.PathToSubmol(mol, t))
+            ))
             bis = (
                 (bis[0], bis[1]),
                 (bis[2], bis[3]),
@@ -38,7 +44,10 @@ def cut_ring(mol):
         else:
             if not mol.HasSubstructMatch(Chem.MolFromSmarts("[R]@[R;!D2]@[R]")):
                 return None
-            bis = random.choice(mol.GetSubstructMatches(Chem.MolFromSmarts("[R]@[R;!D2]@[R]")))
+            bis = random.choice(sorted(
+                mol.GetSubstructMatches(Chem.MolFromSmarts("[R]@[R;!D2]@[R]")),
+                key=lambda t: Chem.MolToSmiles(Chem.PathToSubmol(mol, t))
+            ))
             bis = (
                 (bis[0], bis[1]),
                 (bis[1], bis[2]),
@@ -50,6 +59,7 @@ def cut_ring(mol):
 
         try:
             fragments = Chem.GetMolFrags(fragments_mol, asMols=True, sanitizeFrags=True)
+            fragments = sorted(fragments, key=lambda x: Chem.MolToSmiles(x))
             if len(fragments) == 2:
                 return fragments
         except ValueError:
@@ -111,7 +121,7 @@ def crossover_ring(parent_A, parent_B):
             new_mol_trial = []
             for fa in fragments_A:
                 for fb in fragments_B:
-                    new_mol_trial.append(rxn1.RunReactants((fa, fb))[0])
+                    new_mol_trial.append(sorted(rxn1.RunReactants((fa, fb)), key=lambda x: Chem.MolToSmiles(x[0]))[0])
 
         new_mols = []
         for rs in rxn_smarts2:
@@ -119,7 +129,7 @@ def crossover_ring(parent_A, parent_B):
             for m in new_mol_trial:
                 m = m[0]
                 if mol_ok(m):
-                    new_mols += list(rxn2.RunReactants((m,)))
+                    new_mols += list(sorted(rxn2.RunReactants((m,)), key=lambda x: Chem.MolToSmiles(x[0])))
 
         new_mols2 = []
         for m in new_mols:
@@ -143,7 +153,7 @@ def crossover_non_ring(parent_A, parent_B):
         new_mol_trial = []
         for fa in fragments_A:
             for fb in fragments_B:
-                new_mol_trial.append(rxn.RunReactants((fa, fb))[0])
+                new_mol_trial.append(sorted(rxn.RunReactants((fa, fb)), key=lambda x: Chem.MolToSmiles(x[0]))[0])
 
         new_mols = []
         for mol in new_mol_trial:
